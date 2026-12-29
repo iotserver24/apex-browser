@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Strict capabilities limited to the trusted shell UI webview; untrusted tab webviews receive no IPC access.",
+  "windows": ["main"],
+  "webviews": ["shell"],
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:window:default",
+    "core:webview:default"
+  ]
+}

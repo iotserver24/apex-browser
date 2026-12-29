@@ -1,0 +1,33 @@
+[package]
+name = "apex-browser"
+version = "0.0.1"
+description = "Ultra-lightweight Opera GX-inspired gaming browser built with Tauri v2 and Rust"
+authors = ["Apex Contributors"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "apex_browser_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2.2", features = ["unstable"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = "0.33"
+url = "2.5"
+uuid = { version = "1", features = ["v4"] }
+
+[features]
+default = []
+devtools = ["tauri/devtools"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
