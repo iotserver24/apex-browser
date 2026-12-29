@@ -1,0 +1,14 @@
+/mnt/main-ssd/home-data/codes/apex/apex-native/target/release/deps/serde-1e7d0c3f860c15e6.d: /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /mnt/main-ssd/home-data/codes/apex/apex-native/target/release/build/serde-0307439a076ad9c6/out/private.rs
+
+/mnt/main-ssd/home-data/codes/apex/apex-native/target/release/deps/libserde-1e7d0c3f860c15e6.rlib: /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /mnt/main-ssd/home-data/codes/apex/apex-native/target/release/build/serde-0307439a076ad9c6/out/private.rs
+
+/mnt/main-ssd/home-data/codes/apex/apex-native/target/release/deps/libserde-1e7d0c3f860c15e6.rmeta: /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /mnt/main-ssd/home-data/codes/apex/apex-native/target/release/build/serde-0307439a076ad9c6/out/private.rs
+
+/home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs:
+/home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs:
+/home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs:
+/home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs:
+/home/r3ap3reditz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs:
+/mnt/main-ssd/home-data/codes/apex/apex-native/target/release/build/serde-0307439a076ad9c6/out/private.rs:
+
+# env-dep:OUT_DIR=/mnt/main-ssd/home-data/codes/apex/apex-native/target/release/build/serde-0307439a076ad9c6/out
