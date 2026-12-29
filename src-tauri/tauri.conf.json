@@ -19,7 +19,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "category": "Network",
+    "category": "Utility",
     "shortDescription": "Lightweight gaming browser built with Tauri v2 and Rust",
     "longDescription": "Apex Browser is a lightweight, performance-focused gaming browser with native multi-WebView tabs, tab hibernation, Reactor telemetry, split view, built-in ad/tracker blocking, and native content-script extensions.",
     "license": "MIT",
