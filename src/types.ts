@@ -80,6 +80,17 @@ export interface BrowserSettings {
   soundFxEnabled: boolean;
   soundVolume: number;
   accent: string;
+  customAccentHex?: string;
+  surfaceTheme?: string;
+  wallpaperMode?: string;
+  wallpaperUrl?: string;
+  wallpaperDim?: number;
+  wallpaperBlur?: number;
+  wallpaperSpeed?: number;
+  soundPack?: string;
+  motionLevel?: string;
+  clickFx?: string;
+  glassUi?: boolean;
   activeModId: string;
   customCss: string;
   showGxCorner: boolean;

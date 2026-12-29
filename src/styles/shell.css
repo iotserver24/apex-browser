@@ -87,11 +87,11 @@
 .rail-btn.active::before {
   content: "";
   position: absolute;
-  left: -6px;
-  top: 7px;
-  bottom: 7px;
-  width: 2px;
-  border-radius: 0 2px 2px 0;
+  left: -5px;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
   background: var(--accent);
 }
 
@@ -190,8 +190,159 @@
 }
 
 .tab-item.compact {
-  min-width: 96px;
-  max-width: 160px;
+  min-width: 88px;
+  max-width: 152px;
+  flex: 0 0 132px;
+}
+
+.tab-item.ultra-compact {
+  min-width: 68px;
+  max-width: 112px;
+  flex: 0 0 96px;
+  padding: 0 5px 0 7px;
+  gap: 5px;
+}
+
+.tab-favicon {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: contain;
+  display: block;
+}
+
+.tab-favicon-fallback {
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+}
+
+.tab-favicon-fallback[hidden],
+.dial-mono-fallback[hidden] {
+  display: none;
+}
+
+.dial-favicon {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  object-fit: contain;
+  display: block;
+}
+
+.titlebar-tab-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px 2px;
+  flex: 0 0 auto;
+}
+
+.tab-count-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: var(--r-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
+}
+
+.tab-count-btn:hover,
+.tab-count-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: rgba(var(--accent-rgb), 0.4);
+}
+
+.tab-count-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* All Tabs Search / Manage Popover */
+.tabs-popover {
+  position: fixed;
+  top: calc(var(--titlebar-h) + 4px);
+  right: 12px;
+  width: min(440px, calc(100vw - 72px));
+  max-height: min(520px, calc(100vh - 80px));
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-float);
+  z-index: 80;
+  overflow: hidden;
+}
+
+.tabs-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tabs-popover-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tabs-pop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background var(--dur-fast);
+}
+
+.tabs-pop-row:hover {
+  background: var(--bg-hover);
+}
+
+.tabs-pop-row.active {
+  background: var(--accent-soft);
+}
+
+.tabs-pop-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tabs-pop-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabs-pop-sub {
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tab-item.pinned {

@@ -1,6 +1,6 @@
 import { isTauriRuntime } from "../api";
 import { icons } from "../icons";
-import { escapeHtml, store } from "../state";
+import { escapeHtml, faviconUrl, store } from "../state";
 
 const GX_DEALS = [
   {
@@ -48,9 +48,27 @@ export function renderStartPage(): string {
   const t = s.telemetry;
   const savedMb = Math.max(0, t.estimatedChromiumMb - t.apexRamMb);
   const activeExts = s.extensions.filter((e) => e.enabled).length;
+  const wpMode = s.settings.wallpaperMode || "grid";
+  const wpUrl = (s.settings.wallpaperUrl || "").trim();
+  const wpDim = Math.min(0.92, Math.max(0, s.settings.wallpaperDim ?? 0.45));
+  const wpBlur = Math.min(20, Math.max(0, s.settings.wallpaperBlur ?? 0));
+  const isVideo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(wpUrl);
+
+  const wpMediaHtml =
+    wpMode === "custom" && wpUrl
+      ? isVideo
+        ? `<video class="wallpaper-media" src="${escapeHtml(wpUrl)}" autoplay loop muted playsinline style="filter:blur(${wpBlur}px)"></video>`
+        : `<img class="wallpaper-media" src="${escapeHtml(wpUrl)}" alt="" style="filter:blur(${wpBlur}px)" />`
+      : wpMode !== "none" && !s.gxLimits.gameMode
+        ? `<canvas id="apex-wallpaper" class="wallpaper-canvas" style="filter:blur(${wpBlur}px)"></canvas>`
+        : "";
 
   return `
     <div class="startpage">
+      <div class="wallpaper-layer" aria-hidden="true">
+        ${wpMediaHtml}
+        <div class="wallpaper-scrim" style="background:rgba(8,8,12,${wpDim.toFixed(2)})"></div>
+      </div>
       <div class="start-inner">
         <section class="start-hero">
           <div class="start-brand">
@@ -97,6 +115,7 @@ export function renderStartPage(): string {
             ${shortcuts
               .map((bm) => {
                 const monogram = (bm.title.trim()[0] || "A").toUpperCase();
+                const fav = faviconUrl(bm.url);
                 return `
                   <button
                     class="dial-tile"
@@ -104,7 +123,13 @@ export function renderStartPage(): string {
                     data-url="${escapeHtml(bm.url)}"
                     title="${escapeHtml(bm.url)}"
                   >
-                    <span class="dial-monogram">${escapeHtml(monogram)}</span>
+                    <span class="dial-monogram">
+                      ${
+                        fav
+                          ? `<img class="dial-favicon" src="${escapeHtml(fav)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-favicon-fallback="mono" /><span class="dial-mono-fallback" hidden>${escapeHtml(monogram)}</span>`
+                          : escapeHtml(monogram)
+                      }
+                    </span>
                     <span class="dial-label">${escapeHtml(bm.title)}</span>
                   </button>
                 `;

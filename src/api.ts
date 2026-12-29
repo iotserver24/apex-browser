@@ -103,6 +103,17 @@ function createPreviewState(): StateSnapshot {
       soundFxEnabled: true,
       soundVolume: 0.35,
       accent: "crimson",
+      customAccentHex: "",
+      surfaceTheme: "obsidian",
+      wallpaperMode: "grid",
+      wallpaperUrl: "",
+      wallpaperDim: 0.45,
+      wallpaperBlur: 0,
+      wallpaperSpeed: 1,
+      soundPack: "mechanical",
+      motionLevel: "dynamic",
+      clickFx: "sparks",
+      glassUi: false,
       activeModId: "mod-gx-crimson",
       customCss: "",
       showGxCorner: true,
@@ -254,6 +265,8 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
       if (mod) {
         mockState.settings.activeModId = mod.id;
         mockState.settings.accent = mod.accent;
+        mockState.settings.customAccentHex = "";
+        mockState.settings.soundPack = mod.soundPack;
       }
       return structuredClone(mockState) as T;
     }
@@ -329,6 +342,9 @@ export const api = {
     call<StateSnapshot>("new_tab", opts ? { ...opts } : undefined),
   activateTab: (tabId: string) => call<StateSnapshot>("activate_tab", { tabId }),
   closeTab: (tabId: string) => call<StateSnapshot>("close_tab", { tabId }),
+  duplicateTab: (tabId: string) => call<StateSnapshot>("duplicate_tab", { tabId }),
+  closeOtherTabs: (keepTabId: string) => call<StateSnapshot>("close_other_tabs", { keepTabId }),
+  closeSleepingTabs: () => call<StateSnapshot>("close_sleeping_tabs"),
   restoreClosedTab: () => call<StateSnapshot>("restore_closed_tab"),
   navigateTab: (tabId: string, input: string) => call<StateSnapshot>("navigate_tab", { tabId, input }),
   reloadTab: (tabId: string) => call<void>("reload_tab", { tabId }),

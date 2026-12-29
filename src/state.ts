@@ -6,12 +6,27 @@ export interface TelemetryHistoryPoint {
   netRxKbps: number;
 }
 
+export function faviconUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    if (!parsed.hostname || parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
+      return null;
+    }
+    return `https://icons.duckduckgo.com/ip3/${encodeURIComponent(parsed.hostname)}.ico`;
+  } catch {
+    return null;
+  }
+}
+
 export interface AppUIState {
   snapshot: StateSnapshot | null;
   drawer: DrawerPanel;
   omniboxOpen: boolean;
   omniboxQuery: string;
   omniboxSelectedIdx: number;
+  tabsMenuOpen: boolean;
+  tabsMenuQuery: string;
   lastCleanReport: CleanReport | null;
   telemetryHistory: TelemetryHistoryPoint[];
   toasts: Array<ToastEvent & { id: number }>;
@@ -23,6 +38,8 @@ export const store: AppUIState = {
   omniboxOpen: false,
   omniboxQuery: "",
   omniboxSelectedIdx: -1,
+  tabsMenuOpen: false,
+  tabsMenuQuery: "",
   lastCleanReport: null,
   telemetryHistory: [],
   toasts: [],

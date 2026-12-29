@@ -104,6 +104,37 @@
   --accent-text: #f8fafc;
 }
 
+/* Switchable Surface Themes */
+[data-surface="carbon"] {
+  --bg-void: #0c0d10;
+  --bg-base: #12141a;
+  --bg-rail: #161820;
+  --bg-chrome: #181b24;
+  --bg-surface: #1e212b;
+  --bg-elevated: #252936;
+  --bg-hover: #2c3140;
+}
+
+[data-surface="midnight"] {
+  --bg-void: #060913;
+  --bg-base: #0b1021;
+  --bg-rail: #0d1326;
+  --bg-chrome: #10172e;
+  --bg-surface: #141d38;
+  --bg-elevated: #1b2647;
+  --bg-hover: #223057;
+}
+
+[data-surface="amoled"] {
+  --bg-void: #000000;
+  --bg-base: #000000;
+  --bg-rail: #050507;
+  --bg-chrome: #07070a;
+  --bg-surface: #0d0d11;
+  --bg-elevated: #14141b;
+  --bg-hover: #1b1b24;
+}
+
 /* Reset & Browser Surfaces */
 *,
 *::before,

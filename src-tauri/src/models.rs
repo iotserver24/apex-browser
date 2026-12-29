@@ -236,6 +236,28 @@ pub struct BrowserSettings {
     pub sound_fx_enabled: bool,
     pub sound_volume: f32,
     pub accent: String,
+    #[serde(default)]
+    pub custom_accent_hex: String,
+    #[serde(default = "default_surface_theme")]
+    pub surface_theme: String,
+    #[serde(default = "default_wallpaper_mode")]
+    pub wallpaper_mode: String,
+    #[serde(default)]
+    pub wallpaper_url: String,
+    #[serde(default = "default_wallpaper_dim")]
+    pub wallpaper_dim: f32,
+    #[serde(default)]
+    pub wallpaper_blur: u8,
+    #[serde(default = "default_wallpaper_speed")]
+    pub wallpaper_speed: f32,
+    #[serde(default = "default_sound_pack")]
+    pub sound_pack: String,
+    #[serde(default = "default_motion_level")]
+    pub motion_level: String,
+    #[serde(default = "default_click_fx")]
+    pub click_fx: String,
+    #[serde(default)]
+    pub glass_ui: bool,
     pub active_mod_id: String,
     pub custom_css: String,
     pub show_gx_corner: bool,
@@ -243,6 +265,34 @@ pub struct BrowserSettings {
     pub restore_tabs_as_sleeping: bool,
     pub compact_tabs: bool,
     pub adblock_whitelist: Vec<String>,
+}
+
+fn default_surface_theme() -> String {
+    "obsidian".to_string()
+}
+
+fn default_wallpaper_mode() -> String {
+    "grid".to_string()
+}
+
+fn default_wallpaper_dim() -> f32 {
+    0.45
+}
+
+fn default_wallpaper_speed() -> f32 {
+    1.0
+}
+
+fn default_sound_pack() -> String {
+    "mechanical".to_string()
+}
+
+fn default_motion_level() -> String {
+    "dynamic".to_string()
+}
+
+fn default_click_fx() -> String {
+    "sparks".to_string()
 }
 
 impl Default for BrowserSettings {
@@ -256,6 +306,17 @@ impl Default for BrowserSettings {
             sound_fx_enabled: true,
             sound_volume: 0.35,
             accent: "crimson".to_string(),
+            custom_accent_hex: String::new(),
+            surface_theme: default_surface_theme(),
+            wallpaper_mode: default_wallpaper_mode(),
+            wallpaper_url: String::new(),
+            wallpaper_dim: default_wallpaper_dim(),
+            wallpaper_blur: 0,
+            wallpaper_speed: default_wallpaper_speed(),
+            sound_pack: default_sound_pack(),
+            motion_level: default_motion_level(),
+            click_fx: default_click_fx(),
+            glass_ui: false,
             active_mod_id: "mod-gx-crimson".to_string(),
             custom_css: String::new(),
             show_gx_corner: true,

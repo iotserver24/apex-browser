@@ -1,6 +1,7 @@
 import "./styles/tokens.css";
 import "./styles/shell.css";
 import "./styles/views.css";
+import "./styles/motion.css";
 
 import { api, isTauriRuntime } from "./api";
 import { drawSparklines, renderGxControl } from "./components/gx-control";
@@ -15,10 +16,11 @@ import {
 } from "./components/gx-panels";
 import { renderSidebar } from "./components/sidebar";
 import { renderStartPage } from "./components/startpage";
-import { renderTitlebar } from "./components/titlebar";
+import { renderTabsMenu, renderTitlebar } from "./components/titlebar";
 import { buildSuggestions, renderToolbar } from "./components/toolbar";
 import { icons } from "./icons";
 import { playSound, type SoundKind } from "./sounds";
+import { startWallpaper, stopWallpaper } from "./wallpaper";
 import {
   addToast,
   escapeHtml,
@@ -54,20 +56,79 @@ let viewportObserver: ResizeObserver | null = null;
 let lastBoundsKey = "";
 let isFullscreen = false;
 
+const ACCENT_HEX_MAP: Record<string, string> = {
+  crimson: "#fa1e4e",
+  cyan: "#00e0ff",
+  lime: "#9dff00",
+  amber: "#ff9d00",
+  violet: "#a855f7",
+  ice: "#e2e8f0",
+};
+
 function sfx(kind: SoundKind): void {
   const s = store.snapshot;
   if (!s) return;
-  playSound(kind, s.settings.soundFxEnabled, s.settings.soundVolume, s.gxLimits.gameMode);
+  playSound(
+    kind,
+    s.settings.soundFxEnabled,
+    s.settings.soundVolume,
+    s.gxLimits.gameMode,
+    s.settings.soundPack || "mechanical",
+  );
+}
+
+function resolveAccentHex(): string {
+  const s = store.snapshot;
+  if (!s) return "#fa1e4e";
+  const custom = (s.settings.customAccentHex || "").trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(custom)) return custom;
+  return ACCENT_HEX_MAP[s.settings.accent] || "#fa1e4e";
 }
 
 function applyThemeAttrs(): void {
   const s = store.snapshot;
   if (!s) return;
-  document.documentElement.setAttribute("data-accent", s.settings.accent || "crimson");
-  document.documentElement.classList.toggle(
+  const el = document.documentElement;
+  el.setAttribute("data-accent", s.settings.accent || "crimson");
+  el.setAttribute("data-surface", s.settings.surfaceTheme || "obsidian");
+  el.setAttribute("data-motion", s.settings.motionLevel || "dynamic");
+  el.setAttribute("data-glass", s.settings.glassUi ? "true" : "false");
+  const custom = (s.settings.customAccentHex || "").trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(custom)) {
+    const r = parseInt(custom.slice(1, 3), 16);
+    const g = parseInt(custom.slice(3, 5), 16);
+    const b = parseInt(custom.slice(5, 7), 16);
+    el.style.setProperty("--accent", custom);
+    el.style.setProperty("--accent-rgb", `${r}, ${g}, ${b}`);
+    el.style.setProperty("--accent-soft", `rgba(${r}, ${g}, ${b}, 0.14)`);
+    el.style.setProperty("--accent-mid", `rgba(${r}, ${g}, ${b}, 0.28)`);
+    el.style.setProperty("--accent-text", custom);
+  } else {
+    el.style.removeProperty("--accent");
+    el.style.removeProperty("--accent-rgb");
+    el.style.removeProperty("--accent-soft");
+    el.style.removeProperty("--accent-mid");
+    el.style.removeProperty("--accent-text");
+  }
+  el.classList.toggle(
     "game-mode",
     s.gxLimits.gameMode && s.gxLimits.suspendAnimationsInGameMode,
   );
+}
+
+function syncWallpaper(): void {
+  const s = store.snapshot;
+  const tab = getActiveTab();
+  if (!s || (tab && !isInternalUrl(tab.url))) {
+    stopWallpaper();
+    return;
+  }
+  startWallpaper({
+    mode: s.settings.wallpaperMode || "grid",
+    speed: s.settings.wallpaperSpeed ?? 1,
+    accent: resolveAccentHex(),
+    gameMode: s.gxLimits.gameMode,
+  });
 }
 
 function renderDrawer(): string {
@@ -182,6 +243,7 @@ function render(): void {
         ${renderViewport()}
       </section>
     </main>
+    ${renderTabsMenu()}
     ${renderToasts()}
   `;
 
@@ -197,13 +259,30 @@ function render(): void {
         }
       }
     }
+  } else if (focusId === "tabs-search-input") {
+    const el = document.getElementById("tabs-search-input") as HTMLInputElement | null;
+    if (el) {
+      el.focus();
+      if (selStart !== null) {
+        try {
+          el.setSelectionRange(selStart, selStart);
+        } catch {
+          // ignore
+        }
+      }
+    }
   }
 
   wireDynamicHandlers();
   observeViewport();
+  const activeTabEl = document.querySelector(".tab-item.active");
+  if (activeTabEl instanceof HTMLElement) {
+    activeTabEl.scrollIntoView({ behavior: "auto", inline: "nearest", block: "nearest" });
+  }
   if (store.drawer === "control") {
     drawSparklines();
   }
+  syncWallpaper();
 }
 
 /** Updates only live telemetry readouts & sparklines without re-rendering DOM or dropping focus. */
@@ -323,13 +402,54 @@ async function setOmniboxOpen(open: boolean): Promise<void> {
   if (store.omniboxOpen === open) return;
   store.omniboxOpen = open;
   store.omniboxSelectedIdx = -1;
+  if (open) store.tabsMenuOpen = false;
   if (isTauriRuntime) {
-    await api.setViewportSuspended(open);
+    await api.setViewportSuspended(open || store.tabsMenuOpen);
   }
   render();
 }
 
+async function setTabsMenuOpen(open: boolean): Promise<void> {
+  if (store.tabsMenuOpen === open) return;
+  store.tabsMenuOpen = open;
+  if (!open) store.tabsMenuQuery = "";
+  if (open) store.omniboxOpen = false;
+  if (isTauriRuntime) {
+    await api.setViewportSuspended(open || store.omniboxOpen);
+  }
+  render();
+  if (open) {
+    const inp = document.getElementById("tabs-search-input") as HTMLInputElement | null;
+    inp?.focus();
+  }
+}
+
 function wireDynamicHandlers(): void {
+  // Smooth horizontal mouse-wheel scroll on tab strip
+  const tabsScroll = document.getElementById("tabs-scroll");
+  tabsScroll?.addEventListener(
+    "wheel",
+    (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        tabsScroll.scrollLeft += e.deltaY;
+      }
+    },
+    { passive: false },
+  );
+
+  // All-tabs live search input
+  const tabsSearch = document.getElementById("tabs-search-input") as HTMLInputElement | null;
+  tabsSearch?.addEventListener("input", () => {
+    store.tabsMenuQuery = tabsSearch.value;
+    render();
+  });
+  tabsSearch?.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      void setTabsMenuOpen(false);
+    }
+  });
   // Omnibox input interactions
   const omni = document.getElementById("omnibox-input") as HTMLInputElement | null;
   if (omni) {
@@ -523,6 +643,51 @@ function wireDynamicHandlers(): void {
     });
   }
 
+  // Wallpaper dim / blur / speed sliders
+  const dimSlider = document.getElementById("slider-wp-dim") as HTMLInputElement | null;
+  if (dimSlider) {
+    dimSlider.addEventListener("input", () => {
+      const pct = Number(dimSlider.value);
+      dimSlider.style.setProperty("--pct", `${Math.round((pct / 90) * 100)}%`);
+      const lbl = document.getElementById("val-wp-dim");
+      if (lbl) lbl.textContent = `${pct}%`;
+      const scrim = document.querySelector(".wallpaper-scrim") as HTMLElement | null;
+      if (scrim) scrim.style.background = `rgba(8,8,12,${(pct / 100).toFixed(2)})`;
+    });
+    dimSlider.addEventListener("change", async () => {
+      if (!store.snapshot) return;
+      setState(await api.updateSettings({ ...store.snapshot.settings, wallpaperDim: Number(dimSlider.value) / 100 }));
+    });
+  }
+  const blurSlider = document.getElementById("slider-wp-blur") as HTMLInputElement | null;
+  if (blurSlider) {
+    blurSlider.addEventListener("input", () => {
+      const px = Number(blurSlider.value);
+      blurSlider.style.setProperty("--pct", `${Math.round((px / 20) * 100)}%`);
+      const lbl = document.getElementById("val-wp-blur");
+      if (lbl) lbl.textContent = `${px}px`;
+      const layer = document.querySelector(".wallpaper-canvas, .wallpaper-media") as HTMLElement | null;
+      if (layer) layer.style.filter = `blur(${px}px)`;
+    });
+    blurSlider.addEventListener("change", async () => {
+      if (!store.snapshot) return;
+      setState(await api.updateSettings({ ...store.snapshot.settings, wallpaperBlur: Number(blurSlider.value) }));
+    });
+  }
+  const speedSlider = document.getElementById("slider-wp-speed") as HTMLInputElement | null;
+  if (speedSlider) {
+    speedSlider.addEventListener("input", () => {
+      const spd = Number(speedSlider.value) / 10;
+      speedSlider.style.setProperty("--pct", `${Math.round(((speedSlider.valueAsNumber - 2) / 23) * 100)}%`);
+      const lbl = document.getElementById("val-wp-speed");
+      if (lbl) lbl.textContent = `${spd.toFixed(1)}x`;
+    });
+    speedSlider.addEventListener("change", async () => {
+      if (!store.snapshot) return;
+      setState(await api.updateSettings({ ...store.snapshot.settings, wallpaperSpeed: Number(speedSlider.value) / 10 }));
+    });
+  }
+
   // Auto-sleep dropdown
   document.querySelectorAll<HTMLSelectElement>('[data-action="change-auto-sleep"]').forEach((sel) => {
     sel.addEventListener("change", async () => {
@@ -546,12 +711,81 @@ function wireDynamicHandlers(): void {
   });
 }
 
+const fxLayer = document.createElement("div");
+fxLayer.className = "fx-layer";
+fxLayer.setAttribute("aria-hidden", "true");
+document.body.appendChild(fxLayer);
+
+function spawnClickFx(x: number, y: number): void {
+  const s = store.snapshot;
+  if (!s || s.gxLimits.gameMode) return;
+  const mode = s.settings.clickFx || "sparks";
+  if (mode === "none") return;
+
+  const removeOnEnd = (el: HTMLElement) => {
+    el.addEventListener("animationend", () => el.remove(), { once: true });
+    window.setTimeout(() => el.remove(), 650);
+  };
+
+  if (mode === "ripple") {
+    const ring = document.createElement("span");
+    ring.className = "fx-ripple";
+    ring.style.left = `${x}px`;
+    ring.style.top = `${y}px`;
+    fxLayer.appendChild(ring);
+    removeOnEnd(ring);
+  } else if (mode === "shockwave") {
+    for (const cls of ["fx-shockwave", "fx-shockwave inner"]) {
+      const ring = document.createElement("span");
+      ring.className = cls;
+      ring.style.left = `${x}px`;
+      ring.style.top = `${y}px`;
+      fxLayer.appendChild(ring);
+      removeOnEnd(ring);
+    }
+  } else if (mode === "pulse") {
+    const flash = document.createElement("span");
+    flash.className = "fx-pulse";
+    flash.style.left = `${x}px`;
+    flash.style.top = `${y}px`;
+    fxLayer.appendChild(flash);
+    removeOnEnd(flash);
+  } else if (mode === "sparks") {
+    const count = s.settings.motionLevel === "hyper" ? 12 : s.settings.motionLevel === "subtle" ? 6 : 8;
+    const distBase = s.settings.motionLevel === "hyper" ? 44 : s.settings.motionLevel === "subtle" ? 22 : 32;
+    for (let i = 0; i < count; i++) {
+      const sp = document.createElement("span");
+      const angle = Math.round((360 / count) * i + (Math.random() - 0.5) * 18);
+      const dist = Math.round(distBase + Math.random() * 14);
+      sp.className = i % 3 === 0 ? "fx-spark alt" : "fx-spark";
+      sp.style.left = `${x}px`;
+      sp.style.top = `${y}px`;
+      sp.style.setProperty("--ang", `${angle}deg`);
+      sp.style.setProperty("--dist", `${dist}px`);
+      fxLayer.appendChild(sp);
+      removeOnEnd(sp);
+    }
+  }
+}
+
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (e.button !== 0) return;
+    spawnClickFx(e.clientX, e.clientY);
+  },
+  { passive: true },
+);
+
 // Delegated Click Handler
 root.addEventListener("click", async (e) => {
   const target = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-action]");
   if (!target) {
     if (store.omniboxOpen && !(e.target as HTMLElement)?.closest(".omnibox-wrap")) {
       await setOmniboxOpen(false);
+    }
+    if (store.tabsMenuOpen && !(e.target as HTMLElement)?.closest("#tabs-popover")) {
+      await setTabsMenuOpen(false);
     }
     return;
   }
@@ -590,6 +824,47 @@ root.addEventListener("click", async (e) => {
         sfx("tab");
         setState(await api.activateTab(target.dataset.tabId));
       }
+      return;
+    case "activate-tab-close-menu":
+      if (target.dataset.tabId) {
+        sfx("tab");
+        store.tabsMenuOpen = false;
+        store.tabsMenuQuery = "";
+        if (isTauriRuntime) await api.setViewportSuspended(false);
+        setState(await api.activateTab(target.dataset.tabId));
+      }
+      return;
+    case "toggle-tabs-menu":
+      sfx("click");
+      await setTabsMenuOpen(!store.tabsMenuOpen);
+      return;
+    case "duplicate-tab":
+      e.stopPropagation();
+      if (target.dataset.tabId) {
+        sfx("tab");
+        store.tabsMenuOpen = false;
+        if (isTauriRuntime) await api.setViewportSuspended(false);
+        setState(await api.duplicateTab(target.dataset.tabId));
+      }
+      return;
+    case "pin-tab":
+      e.stopPropagation();
+      if (target.dataset.tabId) {
+        sfx("toggle");
+        setState(await api.togglePinTab(target.dataset.tabId));
+      }
+      return;
+    case "close-other-tabs":
+      if (activeTab) {
+        sfx("clean");
+        store.tabsMenuOpen = false;
+        if (isTauriRuntime) await api.setViewportSuspended(false);
+        setState(await api.closeOtherTabs(activeTab.id));
+      }
+      return;
+    case "close-sleeping":
+      sfx("clean");
+      setState(await api.closeSleepingTabs());
       return;
     case "close-tab":
       e.stopPropagation();
@@ -634,6 +909,9 @@ root.addEventListener("click", async (e) => {
       if (activeTab) await api.historyForward(activeTab.id);
       return;
     case "nav-reload":
+      target.classList.remove("spinning");
+      void target.offsetWidth;
+      target.classList.add("spinning");
       if (activeTab) await api.reloadTab(activeTab.id);
       return;
     case "switch-workspace":
@@ -767,6 +1045,57 @@ root.addEventListener("click", async (e) => {
         setState(await api.setActiveMod(target.dataset.modId));
       }
       return;
+    case "apply-custom-accent": {
+      const picker = document.getElementById("custom-accent-picker") as HTMLInputElement | null;
+      if (picker && /^#[0-9a-fA-F]{6}$/.test(picker.value)) {
+        sfx("power");
+        setState(await api.updateSettings({ ...s.settings, customAccentHex: picker.value }));
+      }
+      return;
+    }
+    case "clear-custom-accent":
+      sfx("click");
+      setState(await api.updateSettings({ ...s.settings, customAccentHex: "" }));
+      return;
+    case "set-surface":
+      if (target.dataset.surface) {
+        sfx("toggle");
+        setState(await api.updateSettings({ ...s.settings, surfaceTheme: target.dataset.surface }));
+      }
+      return;
+    case "set-wallpaper":
+      if (target.dataset.wallpaper) {
+        sfx("toggle");
+        setState(await api.updateSettings({ ...s.settings, wallpaperMode: target.dataset.wallpaper }));
+      }
+      return;
+    case "save-wallpaper-url": {
+      const inp = document.getElementById("wp-url-input") as HTMLInputElement | null;
+      sfx("click");
+      setState(await api.updateSettings({ ...s.settings, wallpaperUrl: inp?.value.trim() ?? "" }));
+      return;
+    }
+    case "set-sound-pack":
+      if (target.dataset.pack) {
+        setState(await api.updateSettings({ ...s.settings, soundPack: target.dataset.pack }));
+        sfx("power");
+      }
+      return;
+    case "set-motion-level":
+      if (target.dataset.level) {
+        sfx("toggle");
+        setState(await api.updateSettings({ ...s.settings, motionLevel: target.dataset.level }));
+      }
+      return;
+    case "set-click-fx":
+      if (target.dataset.fx) {
+        sfx("power");
+        setState(await api.updateSettings({ ...s.settings, clickFx: target.dataset.fx }));
+      }
+      return;
+    case "test-sound":
+      sfx("clean");
+      return;
     case "save-custom-css": {
       const ta = document.getElementById("mod-custom-css") as HTMLTextAreaElement | null;
       sfx("click");
@@ -805,6 +1134,23 @@ root.addEventListener("click", async (e) => {
       return;
   }
 });
+
+// CSP-safe favicon error fallback (swaps failed <img> to crisp SVG globe or monogram).
+root.addEventListener(
+  "error",
+  (e) => {
+    const el = e.target;
+    if (el instanceof HTMLImageElement && el.dataset.faviconFallback) {
+      el.hidden = true;
+      el.style.display = "none";
+      const fb = el.nextElementSibling;
+      if (fb instanceof HTMLElement) {
+        fb.hidden = false;
+      }
+    }
+  },
+  true,
+);
 
 // Window drag on titlebar mousedown
 root.addEventListener("mousedown", (e) => {
@@ -858,6 +1204,9 @@ window.addEventListener("keydown", async (e) => {
     e.preventDefault();
     store.drawer = store.drawer === "extensions" ? null : "extensions";
     render();
+  } else if (ctrl && e.shiftKey && e.key.toLowerCase() === "a") {
+    e.preventDefault();
+    await setTabsMenuOpen(!store.tabsMenuOpen);
   } else if (ctrl && e.key.toLowerCase() === "h") {
     e.preventDefault();
     store.drawer = store.drawer === "history" ? null : "history";
@@ -903,7 +1252,9 @@ window.addEventListener("keydown", async (e) => {
     e.preventDefault();
     await api.toggleDevtools(activeTab && !isInternalUrl(activeTab.url) ? activeTab.id : undefined);
   } else if (e.key === "Escape") {
-    if (store.omniboxOpen) {
+    if (store.tabsMenuOpen) {
+      await setTabsMenuOpen(false);
+    } else if (store.omniboxOpen) {
       await setOmniboxOpen(false);
     } else if (isFullscreen) {
       isFullscreen = await api.windowSetFullscreen(false);
@@ -943,6 +1294,11 @@ async function boot(): Promise<void> {
   await api.onWindowFullscreen((isFs) => {
     isFullscreen = isFs;
     requestAnimationFrame(syncViewportBounds);
+  });
+
+  // Pause live wallpaper automatically when window is hidden/minimized.
+  document.addEventListener("visibilitychange", () => {
+    syncWallpaper();
   });
 
   // Gentle simulated telemetry pulse in browser-only preview mode.

@@ -1,6 +1,6 @@
 [package]
 name = "apex-browser"
-version = "0.0.1"
+version = "0.0.3"
 description = "Ultra-lightweight Opera GX-inspired gaming browser built with Tauri v2 and Rust"
 authors = ["Apex Contributors"]
 edition = "2021"

@@ -73,16 +73,153 @@ export function renderCleaner(): string {
 export function renderMods(): string {
   const s = store.snapshot;
   if (!s) return "";
+  const cfg = s.settings;
+  const wpMode = cfg.wallpaperMode || "grid";
+  const wpDimPct = Math.round((cfg.wallpaperDim ?? 0.45) * 100);
+  const wpBlur = cfg.wallpaperBlur ?? 0;
+  const wpSpeed = cfg.wallpaperSpeed ?? 1;
+  const surface = cfg.surfaceTheme || "obsidian";
+  const soundPack = cfg.soundPack || "mechanical";
+  const motionLevel = cfg.motionLevel || "dynamic";
+  const clickFx = cfg.clickFx || "sparks";
+  const glassUi = Boolean(cfg.glassUi);
+  const activeHex = cfg.customAccentHex || ACCENT_HEX[cfg.accent] || "#fa1e4e";
+
+  const motionLevels = [
+    { id: "subtle", label: "Subtle" },
+    { id: "dynamic", label: "Dynamic" },
+    { id: "hyper", label: "Hyper" },
+  ];
+
+  const clickFxModes = [
+    { id: "none", label: "Off" },
+    { id: "ripple", label: "Ripple" },
+    { id: "shockwave", label: "Shockwave" },
+    { id: "sparks", label: "Sparks" },
+    { id: "pulse", label: "Pulse Flash" },
+  ];
+
+  const surfaces = [
+    { id: "obsidian", label: "Obsidian" },
+    { id: "carbon", label: "Carbon" },
+    { id: "midnight", label: "Midnight" },
+    { id: "amoled", label: "AMOLED" },
+  ];
+
+  const wallpapers = [
+    { id: "none", label: "Off (0% GPU)" },
+    { id: "grid", label: "Cyber Grid" },
+    { id: "stars", label: "Starfield" },
+    { id: "particles", label: "Particles" },
+    { id: "matrix", label: "Matrix Rain" },
+    { id: "waves", label: "Pulse Waves" },
+    { id: "custom", label: "Image / Video" },
+  ];
+
+  const packs = [
+    { id: "mechanical", label: "Mechanical" },
+    { id: "synth", label: "Synth" },
+    { id: "console", label: "Console" },
+    { id: "minimal", label: "Minimal" },
+  ];
 
   return `
     <div class="control-section">
       <div class="control-head">
-        <span class="control-label">${icons.palette()} Theme Mods</span>
+        <span class="control-label">${icons.palette()} Custom Accent & Surface</span>
+        <span class="control-value tabular">${escapeHtml(activeHex)}</span>
+      </div>
+      <div class="color-picker-row">
+        <input id="custom-accent-picker" class="gx-color" type="color" value="${escapeHtml(activeHex)}" aria-label="Pick custom accent color" />
+        <button class="btn btn-sm" style="flex:1" data-action="apply-custom-accent">Apply Any Color</button>
+        ${cfg.customAccentHex ? `<button class="btn btn-ghost btn-sm" data-action="clear-custom-accent">Reset</button>` : ""}
+      </div>
+      <div class="chip-grid">
+        ${surfaces
+          .map(
+            (sf) =>
+              `<button class="choice-chip ${surface === sf.id ? "active" : ""}" data-action="set-surface" data-surface="${sf.id}">${sf.label}</button>`,
+          )
+          .join("")}
+      </div>
+    </div>
+
+    <div class="control-section">
+      <div class="control-head">
+        <span class="control-label">${icons.zap()} Live Wallpapers</span>
+        <span class="badge badge-info">Auto-pauses in Game Mode</span>
+      </div>
+      <div class="chip-grid">
+        ${wallpapers
+          .map(
+            (wp) =>
+              `<button class="choice-chip ${wpMode === wp.id ? "active" : ""}" data-action="set-wallpaper" data-wallpaper="${wp.id}">${wp.label}</button>`,
+          )
+          .join("")}
+      </div>
+      ${
+        wpMode === "custom"
+          ? `<div class="field-stack">
+              <input id="wp-url-input" class="gx-input" type="text" placeholder="https://... (.png, .jpg, .gif, .webp, .mp4, .webm)" value="${escapeHtml(cfg.wallpaperUrl || "")}" />
+              <button class="btn btn-sm" data-action="save-wallpaper-url">Load Wallpaper URL</button>
+            </div>`
+          : ""
+      }
+      <div class="field-row">
+        <span class="control-hint">Overlay dim</span>
+        <span class="control-value tabular" id="val-wp-dim">${wpDimPct}%</span>
+      </div>
+      <input class="gx-slider" type="range" min="0" max="90" step="5" value="${wpDimPct}" style="--pct:${Math.round((wpDimPct / 90) * 100)}%" id="slider-wp-dim" />
+      <div class="field-row">
+        <span class="control-hint">Background blur</span>
+        <span class="control-value tabular" id="val-wp-blur">${wpBlur}px</span>
+      </div>
+      <input class="gx-slider" type="range" min="0" max="20" step="1" value="${wpBlur}" style="--pct:${Math.round((wpBlur / 20) * 100)}%" id="slider-wp-blur" />
+      <div class="field-row">
+        <span class="control-hint">Motion speed</span>
+        <span class="control-value tabular" id="val-wp-speed">${wpSpeed.toFixed(1)}x</span>
+      </div>
+      <input class="gx-slider" type="range" min="2" max="25" step="1" value="${Math.round(wpSpeed * 10)}" style="--pct:${Math.round(((wpSpeed * 10 - 2) / 23) * 100)}%" id="slider-wp-speed" />
+    </div>
+
+    <div class="control-section">
+      <div class="control-head">
+        <span class="control-label">${icons.zap()} Animations & Click FX</span>
+        <span class="badge badge-accent">Live</span>
+      </div>
+      <span class="control-hint">Motion intensity</span>
+      <div class="chip-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        ${motionLevels
+          .map(
+            (ml) =>
+              `<button class="choice-chip ${motionLevel === ml.id ? "active" : ""}" data-action="set-motion-level" data-level="${ml.id}">${ml.label}</button>`,
+          )
+          .join("")}
+      </div>
+      <span class="control-hint">Click burst effect</span>
+      <div class="chip-grid">
+        ${clickFxModes
+          .map(
+            (fx) =>
+              `<button class="choice-chip ${clickFx === fx.id ? "active" : ""}" data-action="set-click-fx" data-fx="${fx.id}">${fx.label}</button>`,
+          )
+          .join("")}
+      </div>
+      <div class="check-row">
+        <span>Frosted Glass UI panels</span>
+        <button class="toggle ${glassUi ? "on" : ""}" data-action="toggle-setting" data-field="glassUi" aria-label="Toggle Frosted Glass UI"></button>
+      </div>
+      <p class="control-hint">All click bursts, glows & transitions auto-disable in Game Mode.</p>
+    </div>
+
+    <div class="control-section">
+      <div class="control-head">
+        <span class="control-label">${icons.palette()} Theme Presets</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px">
         ${s.mods
           .map((mod) => {
-            const active = mod.id === s.settings.activeModId;
+            const active = mod.id === cfg.activeModId && !cfg.customAccentHex;
             return `
               <button
                 class="mod-item ${active ? "active" : ""}"
@@ -105,17 +242,25 @@ export function renderMods(): string {
 
     <div class="control-section">
       <div class="control-head">
-        <span class="control-label">${icons.volume()} GX Sound FX</span>
+        <span class="control-label">${icons.volume()} Sound FX Packs</span>
         <button
-          class="toggle ${s.settings.soundFxEnabled ? "on" : ""}"
+          class="toggle ${cfg.soundFxEnabled ? "on" : ""}"
           data-action="toggle-setting"
           data-field="soundFxEnabled"
           aria-label="Toggle Sound FX"
         ></button>
       </div>
+      <div class="chip-grid">
+        ${packs
+          .map(
+            (pk) =>
+              `<button class="choice-chip ${soundPack === pk.id ? "active" : ""}" data-action="set-sound-pack" data-pack="${pk.id}">${pk.label}</button>`,
+          )
+          .join("")}
+      </div>
       <div class="field-row">
         <span class="control-hint">Synthesized UI volume</span>
-        <span class="control-value tabular" id="val-snd-vol">${Math.round(s.settings.soundVolume * 100)}%</span>
+        <span class="control-value tabular" id="val-snd-vol">${Math.round(cfg.soundVolume * 100)}%</span>
       </div>
       <input
         class="gx-slider"
@@ -123,11 +268,12 @@ export function renderMods(): string {
         min="0"
         max="100"
         step="5"
-        value="${Math.round(s.settings.soundVolume * 100)}"
-        style="--pct:${Math.round(s.settings.soundVolume * 100)}%"
+        value="${Math.round(cfg.soundVolume * 100)}"
+        style="--pct:${Math.round(cfg.soundVolume * 100)}%"
         id="slider-snd-vol"
-        ${s.settings.soundFxEnabled ? "" : "disabled"}
+        ${cfg.soundFxEnabled ? "" : "disabled"}
       />
+      <button class="btn btn-sm" data-action="test-sound">Test Sound Pack</button>
     </div>
 
     <div class="control-section">
@@ -139,7 +285,7 @@ export function renderMods(): string {
         id="mod-custom-css"
         class="gx-textarea"
         placeholder="/* e.g. body { scroll-behavior: smooth; } */"
-      >${escapeHtml(s.settings.customCss)}</textarea>
+      >${escapeHtml(cfg.customCss)}</textarea>
       <button class="btn btn-sm" data-action="save-custom-css">Apply CSS Mod</button>
     </div>
   `;
@@ -325,6 +471,7 @@ export function renderSettings(): string {
         <span class="control-label">${icons.terminal()} Shortcuts & Diagnostics</span>
       </div>
       <div class="field-row"><span class="control-hint">Game Mode</span><span class="badge">Ctrl+Shift+G</span></div>
+      <div class="field-row"><span class="control-hint">All Tabs Search</span><span class="badge">Ctrl+Shift+A</span></div>
       <div class="field-row"><span class="control-hint">Extensions</span><span class="badge">Ctrl+Shift+E</span></div>
       <div class="field-row"><span class="control-hint">Split View</span><span class="badge">Ctrl+\\</span></div>
       <div class="field-row"><span class="control-hint">Reopen Closed Tab</span><span class="badge">Ctrl+Shift+T</span></div>

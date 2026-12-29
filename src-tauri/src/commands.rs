@@ -200,6 +200,113 @@ pub fn navigate_tab(
 }
 
 #[tauri::command]
+pub fn duplicate_tab(
+    app: AppHandle,
+    state: State<'_, BrowserState>,
+    tab_id: String,
+) -> StateSnapshot {
+    {
+        let mut inner = state.lock_inner();
+        if let Some(orig) = inner.persisted.tabs.iter().find(|t| t.id == tab_id).cloned() {
+            let mut copy = Tab::new(orig.workspace_id, orig.url, orig.incognito, orig.force_dark);
+            copy.title = orig.title;
+            let new_id = copy.id.clone();
+            if let Some(pos) = inner.persisted.tabs.iter().position(|t| t.id == tab_id) {
+                inner.persisted.tabs.insert(pos + 1, copy);
+            } else {
+                inner.persisted.tabs.push(copy);
+            }
+            inner.persisted.active_tab_id = Some(new_id);
+            inner.dirty = true;
+        }
+    }
+    state.save_if_dirty();
+    sync_webviews(&app);
+    build_snapshot(&app, &state)
+}
+
+#[tauri::command]
+pub fn close_other_tabs(
+    app: AppHandle,
+    state: State<'_, BrowserState>,
+    keep_tab_id: String,
+) -> StateSnapshot {
+    let to_close: Vec<String> = {
+        let mut inner = state.lock_inner();
+        let active_ws = inner.persisted.active_workspace_id.clone();
+        let mut victims = Vec::new();
+        let mut kept = Vec::new();
+        for tab in inner.persisted.tabs.drain(..) {
+            if tab.workspace_id == active_ws && tab.id != keep_tab_id && !tab.pinned {
+                victims.push(tab);
+            } else {
+                kept.push(tab);
+            }
+        }
+        let ids: Vec<String> = victims.iter().map(|t| t.id.clone()).collect();
+        for v in victims {
+            if !is_internal_url(&v.url) {
+                push_closed_tab(&mut inner, v);
+            }
+        }
+        inner.persisted.tabs = kept;
+        inner.persisted.active_tab_id = Some(keep_tab_id);
+        inner.persisted.secondary_tab_id = None;
+        inner.dirty = true;
+        ids
+    };
+    for id in to_close {
+        close_tab_webview(&app, &id);
+    }
+    state.save_if_dirty();
+    sync_webviews(&app);
+    build_snapshot(&app, &state)
+}
+
+#[tauri::command]
+pub fn close_sleeping_tabs(
+    app: AppHandle,
+    state: State<'_, BrowserState>,
+) -> StateSnapshot {
+    let removed_count = {
+        let mut inner = state.lock_inner();
+        let active_id = inner.persisted.active_tab_id.clone();
+        let before = inner.persisted.tabs.len();
+        let mut kept = Vec::new();
+        let mut dropped = Vec::new();
+        for tab in inner.persisted.tabs.drain(..) {
+            if tab.sleeping && !tab.pinned && Some(tab.id.as_str()) != active_id.as_deref() {
+                dropped.push(tab);
+            } else {
+                kept.push(tab);
+            }
+        }
+        for d in dropped {
+            if !is_internal_url(&d.url) {
+                push_closed_tab(&mut inner, d);
+            }
+        }
+        inner.persisted.tabs = kept;
+        let diff = before.saturating_sub(inner.persisted.tabs.len());
+        if diff > 0 {
+            inner.dirty = true;
+        }
+        diff
+    };
+    if removed_count > 0 {
+        emit_toast(
+            &app,
+            "success",
+            "Tabs Cleaned",
+            &format!("Closed {} sleeping tab(s).", removed_count),
+        );
+    }
+    state.save_if_dirty();
+    sync_webviews(&app);
+    build_snapshot(&app, &state)
+}
+
+#[tauri::command]
 pub fn reload_tab(app: AppHandle, tab_id: String) {
     if let Some(wv) = app.get_webview(&tab_id) {
         let _ = wv.eval("window.location.reload()");
@@ -608,6 +715,8 @@ pub fn set_active_mod(
         if let Some(found) = inner.persisted.mods.iter().find(|m| m.id == mod_id).cloned() {
             inner.persisted.settings.active_mod_id = found.id;
             inner.persisted.settings.accent = found.accent;
+            inner.persisted.settings.custom_accent_hex.clear();
+            inner.persisted.settings.sound_pack = found.sound_pack;
             inner.dirty = true;
         }
     }

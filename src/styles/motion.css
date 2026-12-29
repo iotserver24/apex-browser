@@ -1,0 +1,378 @@
+/* ==========================================================================
+   Apex Motion & Click-FX Engine
+   All animations are GPU-composited (transform / opacity only).
+   Customizable intensity: subtle | dynamic | hyper (auto-disabled in Game Mode).
+   ========================================================================== */
+
+:root {
+  --anim-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --anim-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --anim-dur: 200ms;
+  --hover-lift: -3px;
+  --press-scale: 0.91;
+  --glow-alpha: 0.38;
+  --ripple-size: 72px;
+}
+
+[data-motion="subtle"] {
+  --anim-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --anim-dur: 140ms;
+  --hover-lift: -1px;
+  --press-scale: 0.96;
+  --glow-alpha: 0.16;
+  --ripple-size: 48px;
+}
+
+[data-motion="dynamic"] {
+  --anim-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --anim-dur: 210ms;
+  --hover-lift: -3px;
+  --press-scale: 0.9;
+  --glow-alpha: 0.36;
+  --ripple-size: 76px;
+}
+
+[data-motion="hyper"] {
+  --anim-spring: cubic-bezier(0.22, 1.9, 0.4, 1);
+  --anim-dur: 270ms;
+  --hover-lift: -5px;
+  --press-scale: 0.85;
+  --glow-alpha: 0.56;
+  --ripple-size: 108px;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes apexTabIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes apexBarGrow {
+  from {
+    transform: scaleX(0);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes apexRailBar {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes apexDrawerIn {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes apexPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes apexToastIn {
+  from {
+    opacity: 0;
+    transform: translateX(28px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes apexSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes apexFocusPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.16);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), var(--glow-alpha));
+  }
+}
+
+@keyframes apexRipple {
+  0% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes apexShockwave {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+}
+
+@keyframes apexSpark {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--ang)) translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--ang)) translateX(var(--dist)) scale(0.2);
+  }
+}
+
+@keyframes apexPulseFlash {
+  0% {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.3);
+  }
+}
+
+@keyframes apexShimmer {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(130%);
+  }
+}
+
+/* ---------- Micro-Interactions (Active when not in Game Mode) ---------- */
+html:not(.game-mode) .rail-btn,
+html:not(.game-mode) .icon-btn,
+html:not(.game-mode) .btn,
+html:not(.game-mode) .tab-add-btn,
+html:not(.game-mode) .tab-count-btn,
+html:not(.game-mode) .game-pill,
+html:not(.game-mode) .choice-chip,
+html:not(.game-mode) .mod-item,
+html:not(.game-mode) .dial-tile,
+html:not(.game-mode) .rail-logo,
+html:not(.game-mode) .rail-meter {
+  transition:
+    transform var(--anim-dur) var(--anim-spring),
+    background-color 140ms var(--anim-smooth),
+    border-color 140ms var(--anim-smooth),
+    color 140ms var(--anim-smooth),
+    box-shadow 180ms var(--anim-smooth);
+}
+
+html:not(.game-mode) .rail-btn:hover {
+  transform: scale(1.08);
+}
+
+html:not(.game-mode) .rail-btn:active,
+html:not(.game-mode) .icon-btn:active,
+html:not(.game-mode) .btn:active,
+html:not(.game-mode) .tab-add-btn:active,
+html:not(.game-mode) .tab-count-btn:active,
+html:not(.game-mode) .game-pill:active,
+html:not(.game-mode) .choice-chip:active,
+html:not(.game-mode) .mod-item:active,
+html:not(.game-mode) .dial-tile:active,
+html:not(.game-mode) .rail-logo:active {
+  transform: scale(var(--press-scale));
+}
+
+html:not(.game-mode) .rail-btn.active::before {
+  animation: apexRailBar var(--anim-dur) var(--anim-spring);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), var(--glow-alpha));
+}
+
+html:not(.game-mode) .tab-item {
+  animation: apexTabIn 180ms var(--anim-smooth);
+}
+
+html:not(.game-mode) .tab-item.active::after {
+  animation: apexBarGrow var(--anim-dur) var(--anim-smooth);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), var(--glow-alpha));
+}
+
+html:not(.game-mode) .dial-tile {
+  position: relative;
+  overflow: hidden;
+}
+
+html:not(.game-mode) .dial-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(var(--accent-rgb), 0.14) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+html:not(.game-mode) .dial-tile:hover {
+  transform: translateY(var(--hover-lift));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), 0 0 14px rgba(var(--accent-rgb), calc(var(--glow-alpha) * 0.45));
+}
+
+html:not(.game-mode) .dial-tile:hover::after {
+  animation: apexShimmer 520ms var(--anim-smooth);
+}
+
+html:not(.game-mode) .dial-tile:hover .dial-monogram {
+  transform: scale(1.1);
+}
+
+html:not(.game-mode) .dial-monogram {
+  transition: transform var(--anim-dur) var(--anim-spring);
+}
+
+html:not(.game-mode) .panel-row {
+  transition: transform 160ms var(--anim-smooth), background-color 140ms var(--anim-smooth);
+}
+
+html:not(.game-mode) .panel-row:hover {
+  transform: translateX(4px);
+  background: rgba(var(--accent-rgb), 0.055);
+}
+
+html:not(.game-mode) .gx-drawer {
+  animation: apexDrawerIn 220ms var(--anim-smooth);
+}
+
+html:not(.game-mode) .omnibox-dropdown,
+html:not(.game-mode) .tabs-popover {
+  animation: apexPopIn 180ms var(--anim-spring);
+  transform-origin: top center;
+}
+
+html:not(.game-mode) .toast {
+  animation: apexToastIn 240ms var(--anim-spring);
+}
+
+html:not(.game-mode) .toggle::after {
+  transition: transform var(--anim-dur) var(--anim-spring), background-color 140ms;
+}
+
+html:not(.game-mode) .omnibox-wrap:focus-within,
+html:not(.game-mode) .start-search:focus-within {
+  animation: apexFocusPulse 2.4s ease-in-out infinite;
+}
+
+html:not(.game-mode) .game-pill.active {
+  box-shadow: 0 0 16px rgba(var(--accent-rgb), var(--glow-alpha));
+}
+
+.icon-btn.spinning svg {
+  animation: apexSpin 420ms var(--anim-smooth);
+}
+
+/* ---------- Frosted Glass UI Option ---------- */
+[data-glass="true"] .dial-tile,
+[data-glass="true"] .panel-surface,
+[data-glass="true"] .start-search,
+[data-glass="true"] .start-telemetry-strip,
+[data-glass="true"] .control-section {
+  background: rgba(20, 20, 32, 0.56);
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- Click FX Overlay Layer ---------- */
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  overflow: hidden;
+}
+
+.fx-ripple {
+  position: fixed;
+  width: var(--ripple-size);
+  height: var(--ripple-size);
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: rgba(var(--accent-rgb), 0.12);
+  animation: apexRipple 420ms var(--anim-smooth) forwards;
+}
+
+.fx-shockwave {
+  position: fixed;
+  width: calc(var(--ripple-size) * 1.15);
+  height: calc(var(--ripple-size) * 1.15);
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: apexShockwave 480ms var(--anim-smooth) forwards;
+}
+
+.fx-shockwave.inner {
+  width: calc(var(--ripple-size) * 0.65);
+  height: calc(var(--ripple-size) * 0.65);
+  border-width: 1.5px;
+  border-color: #ffffff;
+  animation-duration: 340ms;
+}
+
+.fx-pulse {
+  position: fixed;
+  width: calc(var(--ripple-size) * 1.3);
+  height: calc(var(--ripple-size) * 1.3);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.65) 0%, transparent 70%);
+  animation: apexPulseFlash 380ms var(--anim-smooth) forwards;
+}
+
+.fx-spark {
+  position: fixed;
+  width: 9px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.9);
+  animation: apexSpark 440ms var(--anim-smooth) forwards;
+}
+
+.fx-spark.alt {
+  background: #ffffff;
+  width: 6px;
+  height: 2px;
+}
